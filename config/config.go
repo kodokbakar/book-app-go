@@ -2,7 +2,9 @@ package config
 
 import (
 	"fmt"
+	"log"
 	"os"
+
 	"github.com/joho/godotenv"
 )
 
@@ -15,10 +17,11 @@ type Config struct {
 }
 
 func LoadConfig() (*Config, error) {
-	err := godotenv.Load()
-	if err != nil {
-		return nil, fmt.Errorf("failed to load enviroment variables: %w", err)
+	// Try loading .env but don’t fail if it’s missing
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found; using environment variables from container")
 	}
+
 	config := &Config{
 		DBHost:     os.Getenv("DB_HOST"),
 		DBPort:     os.Getenv("DB_PORT"),
@@ -26,5 +29,10 @@ func LoadConfig() (*Config, error) {
 		DBPassword: os.Getenv("DB_PASSWORD"),
 		DBName:     os.Getenv("DB_NAME"),
 	}
+
+	if config.DBHost == "" || config.DBUser == "" || config.DBName == "" || config.DBPort == "" {
+		return nil, fmt.Errorf("missing required database configuration (DB_HOST/DB_USER/DB_NAME/DB_PORT)")
+	}
+
 	return config, nil
 }

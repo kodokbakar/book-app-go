@@ -1,7 +1,8 @@
 package handlers
 
 import (
-	"context"
+	"fmt"
+
 	"github.com/graphql-go/graphql"
 	"github.com/kodokbakar/book-app/models"
 	"github.com/kodokbakar/book-app/utils"
@@ -43,8 +44,8 @@ func CreateBook(p graphql.ResolveParams) (interface{}, error) {
 		return nil, fmt.Errorf("invalid book published year")
 	}
 	book := models.Book{
-		Title: title,
-		Author: author,
+		Title:         title,
+		Author:        author,
 		PublishedYear: &publishedYear,
 	}
 	err := utils.DB.Create(&book).Error
