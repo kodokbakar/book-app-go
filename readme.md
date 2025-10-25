@@ -1,78 +1,63 @@
-# Book App — GraphQL with Go, PostgreSQL, and Docker
+# Book App (Go + GraphQL + PostgreSQL + Docker)
 
-A minimal CRUD GraphQL API for managing books, built in Go with GORM and PostgreSQL, and containerized with Docker. This repository follows the learning path from the Medium guide: https://medium.com/@ferdousazad12/building-a-graphql-application-with-go-postgresql-and-docker-836db34f245c
+A simple GraphQL API for managing books, built in Go and containerized with Docker. This project was initially learned from https://medium.com/@ferdousazad12/building-a-graphql-application-with-go-postgresql-and-docker-836db34f245c and then adapted with some changes.
 
-Key components
-- **STILL MAINTENANCE**
-- [main.go](main.go) — boots the HTTP server, loads configuration via [config.LoadConfig()](config/config.go:17), opens the database with [utils.ConnectDB()](utils/db.go:12), runs auto-migrations with [models.Migrate()](models/book.go:17), and exposes the GraphQL endpoint at /graphql.
-- [schema/schema.go](schema/schema.go) — defines the GraphQL types, queries, and mutations.
-- [handlers/book_handlers.go](handlers/book_handlers.go) — resolver functions: [handlers.GetBooks()](handlers/book_handlers.go:10), [handlers.GetBook()](handlers/book_handlers.go:19), [handlers.CreateBook()](handlers/book_handlers.go:32), [handlers.UpdateBook()](handlers/book_handlers.go:57), [handlers.DeleteBook()](handlers/book_handlers.go:86).
-- [models/book.go](models/book.go) — GORM model and migration helper [models.Migrate()](models/book.go:17).
-- [utils/db.go](utils/db.go) — Postgres connection helper [utils.ConnectDB()](utils/db.go:12).
-- [config/config.go](config/config.go) — environment-based configuration loader.
-- [docker-compose.yml](docker-compose.yml) and [Dockerfile](Dockerfile) — containerized development and production build.
-- [.env](.env) — runtime configuration for database connectivity.
+Key files:
+- [`main.go`](main.go)
+- [`schema/schema.go`](schema/schema.go)
+- [`handlers/book_handlers.go`](handlers/book_handlers.go)
+- [`models/book.go`](models/book.go)
+- [`utils/db.go`](utils/db.go)
+- [`config/config.go`](config/config.go)
+- [`Dockerfile`](Dockerfile)
+- [`docker-compose.yml`](docker-compose.yml)
+- [`.env.example`](.env.example)
 
-Tech stack
-- Go (module: github.com/kodokbakar/book-app, go 1.25.3)
-- GraphQL (github.com/graphql-go/graphql)
-- GORM v1 (github.com/jinzhu/gorm) + lib/pq driver
-- PostgreSQL 14
-- Docker and Docker Compose
-- godotenv for local configuration
+Notable constructs:
+- [`http.HandleFunc()`](main.go:34) wires the GraphQL HTTP endpoint at /graphql.
+- [`graphql.Do()`](main.go:70) executes GraphQL operations.
+- [`graphql.NewSchema()`](schema/schema.go:96) builds the executable schema from [`RootQuery`](schema/schema.go:28) and [`RootMutation`](schema/schema.go:47).
 
 Getting started
 
-Prerequisites
-- Docker Desktop (recommended) or Docker Engine + docker compose plugin
-- Go toolchain matching go.mod (1.25.x) if running locally without Docker
-- PostgreSQL (optional if not using Docker)
+Prerequisites:
+- Docker and Docker Compose installed
+- Git
 
-1) Configure environment variables
-Copy or edit [.env](.env). The project expects:
+Setup and run with Docker Compose:
+1) Copy env file:
+   cp .env.example .env
+   Edit DB_USER and DB_PASSWORD as needed.
+2) Build and start:
+   docker compose up --build
+3) GraphQL endpoint:
+   http://localhost:8080/graphql
 
-```
-DB_HOST=postgres
-DB_PORT=5432
-DB_USER=your_user
-DB_PASSWORD=your_password
-DB_NAME=book_app
-```
+Environment variables
+The app reads database settings from environment variables provided by Docker Compose. See [`docker-compose.yml`](docker-compose.yml) and [`.env.example`](.env.example).
 
-2) Run with Docker Compose (recommended)
-- Build and start containers:
+GraphQL schema overview
 
-```
-docker compose up --build
-```
+Type Book:
+- id: Int
+- title: String
+- author: String
+- publishedYear: Int
 
-- The API will be available at http://localhost:8080/graphql
+Queries:
+- books: [Book]
+- book(id: Int): Book
 
-3) Run locally (without Docker)
-- Ensure a PostgreSQL database exists and the credentials in [.env](.env) are valid.
-- Install dependencies and start the server:
+Mutations:
+- createBook(title, author, publishedYear): Book
+- updateBook(id, title, author, publishedYear): Book
+- deleteBook(id): Book
 
-```
-go mod tidy
-go run ./main.go
-```
+Example operations
 
-- The API will be available at http://localhost:8080/graphql
+Query all books:
 
-Database model and migrations
-- The GORM model is defined in [models/book.go](models/book.go).
-- On startup, [models.Migrate()](models/book.go:17) automatically creates/updates the books table.
-
-GraphQL
-- Endpoint: POST http://localhost:8080/graphql
-- Root query fields: books, book(id: Int!)
-- Root mutations: createBook(title: String!, author: String!, publishedYear: Int!), updateBook(id: Int!, title: String, author: String, publishedYear: Int), deleteBook(id: Int!)
-
-Example queries
-
-Query: list all books
-
-```
+```graphql
 query {
   books {
     id
@@ -83,9 +68,9 @@ query {
 }
 ```
 
-Query: get a single book by ID
+Query a book by ID:
 
-```
+```graphql
 query {
   book(id: 1) {
     id
@@ -96,13 +81,11 @@ query {
 }
 ```
 
-Mutations
+Create a book:
 
-Create a book
-
-```
+```graphql
 mutation {
-  createBook(title: "Dune", author: "Frank Herbert", publishedYear: 1965) {
+  createBook(title: "Clean Code", author: "Robert C. Martin", publishedYear: 2008) {
     id
     title
     author
@@ -111,11 +94,11 @@ mutation {
 }
 ```
 
-Update a book
+Update a book:
 
-```
+```graphql
 mutation {
-  updateBook(id: 1, title: "Dune (Updated)") {
+  updateBook(id: 1, title: "Clean Coder", author: "Robert C. Martin", publishedYear: 2011) {
     id
     title
     author
@@ -124,9 +107,9 @@ mutation {
 }
 ```
 
-Delete a book
+Delete a book:
 
-```
+```graphql
 mutation {
   deleteBook(id: 1) {
     id
@@ -135,15 +118,36 @@ mutation {
 }
 ```
 
-Notes and troubleshooting
-- If you run locally and encounter module or version issues, run:
+cURL examples
 
+POST a query:
+
+```bash
+curl -X POST http://localhost:8080/graphql \
+  -H "Content-Type: application/json" \
+  -d '{"query":"{ books { id title author publishedYear } }"}'
 ```
-go mod tidy
+
+POST a mutation:
+
+```bash
+curl -X POST http://localhost:8080/graphql \
+  -H "Content-Type: application/json" \
+  -d '{"query":"mutation { createBook(title:\"Clean Code\", author:\"Robert C. Martin\", publishedYear:2008) { id title author publishedYear } }"}'
 ```
 
-License
-MIT
+Local development (without Docker)
 
-Reference
-- Original tutorial: https://medium.com/@ferdousazad12/building-a-graphql-application-with-go-postgresql-and-docker-836db34f245c
+Ensure a local PostgreSQL instance is running and set env vars (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME). Then run:
+
+```bash
+go run ./main.go
+```
+
+Credits
+
+Based on the tutorial above and modified for learning and experimentation. See implementation points in [`main.go`](main.go), [`schema/schema.go`](schema/schema.go), and containerization via [`Dockerfile`](Dockerfile) and [`docker-compose.yml`](docker-compose.yml).
+
+thanks to Ferdous Azad for the original tutorial!, check it out at https://medium.com/@ferdousazad12/building-a-graphql-application-with-go-postgresql-and-docker-836db34f245c
+
+happy learning! ✌️
