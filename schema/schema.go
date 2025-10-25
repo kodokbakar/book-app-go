@@ -2,24 +2,24 @@ package schema
 
 import (
 	"github.com/graphql-go/graphql"
-	"github.com/kodokbakar/book-app/models"
+	"github.com/kodokbakar/book-app/handlers"
 )
 
-var Schema *graphql.Schema
+var Schema graphql.Schema
 
 var bookType = graphql.NewObject(graphql.ObjectConfig{
 	Name: "Book",
 	Fields: graphql.Fields{
-		"id": &graphql.Fields{
-			Type: graphql.int,
+		"id": &graphql.Field{
+			Type: graphql.Int,
 		},
-		"title": &graphql.Fields{
+		"title": &graphql.Field{
 			Type: graphql.String,
 		},
-		"author": &graphql.Fields{
+		"author": &graphql.Field{
 			Type: graphql.String,
 		},
-		"publishedYear": &graphql.Fields{
+		"publishedYear": &graphql.Field{
 			Type: graphql.Int,
 		},
 	},
@@ -29,7 +29,7 @@ var RootQuery = graphql.NewObject(graphql.ObjectConfig{
 	Name: "RootQuery",
 	Fields: graphql.Fields{
 		"books": &graphql.Field{
-			Type:graphql.NewList(bookType),
+			Type:    graphql.NewList(bookType),
 			Resolve: handlers.GetBooks,
 		},
 		"book": &graphql.Field{
@@ -59,42 +59,43 @@ var RootMutation = graphql.NewObject(graphql.ObjectConfig{
 				"publishedYear": &graphql.ArgumentConfig{
 					Type: graphql.Int,
 				},
-				},
-				Resolve: handlers.CreateBook,
 			},
-			"updateBook": &graphql.Field{
-				Type: bookType,
-				Args: graphql.FieldConfigArgument{
-					"id": &graphql.ArgumentConfig{
-						Type: graphql.Int,
-					},
-					"title": &graphql.ArgumentConfig{
-						Type: graphql.String,
-					},
-					"author": &graphql.ArgumentConfig{
-						Type: graphql.String,
-					},
-					"publishedYear": &graphql.ArgumentConfig{
-						Type: graphql.Int,
-					},
-				},
-				Resolve: handlers.UpdateBook,
-			},
-			"deleteBook": &graphql.Field{
-				Type: bookType,
-				Args: graphql.FieldConfigArgument{
-					"id": &graphql.ArgumentConfig{
-						Type: graphql.Int,
-					},
-				},
-				Resolve: handlers.DeleteBook,
-			},
+			Resolve: handlers.CreateBook,
 		},
-	})
+		"updateBook": &graphql.Field{
+			Type: bookType,
+			Args: graphql.FieldConfigArgument{
+				"id": &graphql.ArgumentConfig{
+					Type: graphql.Int,
+				},
+				"title": &graphql.ArgumentConfig{
+					Type: graphql.String,
+				},
+				"author": &graphql.ArgumentConfig{
+					Type: graphql.String,
+				},
+				"publishedYear": &graphql.ArgumentConfig{
+					Type: graphql.Int,
+				},
+			},
+			Resolve: handlers.UpdateBook,
+		},
+		"deleteBook": &graphql.Field{
+			Type: bookType,
+			Args: graphql.FieldConfigArgument{
+				"id": &graphql.ArgumentConfig{
+					Type: graphql.Int,
+				},
+			},
+			Resolve: handlers.DeleteBook,
+		},
+	},
+})
 
-	func init() {
-		Schema, _ = graphql.NewSchema(graphql.SchemaConfig{
-			Query:	RootQuery,
-			Mutation: RootMutation,
-		})
-	}
+func init() {
+	schema, _ := graphql.NewSchema(graphql.SchemaConfig{
+		Query:    RootQuery,
+		Mutation: RootMutation,
+	})
+	Schema = schema
+}
